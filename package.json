@@ -1,0 +1,31 @@
+{
+  "name": "neural-ink-gestion",
+  "version": "1.0.0",
+  "description": "Internal management interface for Neural Ink, featuring employee, stock, client, and order management.",
+  "main": "src/scripts/app.js",
+  "scripts": {
+    "start": "webpack serve --open",
+    "build": "webpack"
+  },
+  "keywords": [
+    "management",
+    "employee",
+    "stock",
+    "client",
+    "order",
+    "cyber",
+    "futuristic"
+  ],
+  "author": "Fictional Company",
+  "license": "MIT",
+  "dependencies": {
+    "webpack": "^5.0.0",
+    "webpack-cli": "^4.0.0",
+    "webpack-dev-server": "^3.0.0"
+  },
+  "devDependencies": {
+    "babel-loader": "^8.0.0",
+    "css-loader": "^5.0.0",
+    "style-loader": "^2.0.0"
+  }
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Ink Gestion - Stock Management</title>
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/theme.css">
+    <link rel="stylesheet" href="../styles/components.css">
+</head>
+<body>
+    <header>
+        <h1>Stock Management</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="employees.html">Employees</a></li>
+                <li><a href="clients.html">Clients</a></li>
+                <li><a href="orders.html">Orders</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <section id="stock-list">
+            <h2>Available Stock</h2>
+            <div class="stock-grid">
+                <!-- Stock items will be dynamically populated here -->
+            </div>
+            <button id="add-stock-btn">Add Stock Item</button>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2023 Neural Ink Gestion. All rights reserved.</p>
+    </footer>
+    <script src="../scripts/app.js"></script>
+    <script src="../scripts/modules/stock.js"></script>
+</body>
+</html>

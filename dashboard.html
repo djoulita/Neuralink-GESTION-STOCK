@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Ink Gestion - Dashboard</title>
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/theme.css">
+    <link rel="stylesheet" href="../styles/components.css">
+</head>
+<body>
+    <header>
+        <h1>Neural Ink Gestion</h1>
+        <nav>
+            <ul>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="employees.html">Employees</a></li>
+                <li><a href="stock.html">Stock</a></li>
+                <li><a href="clients.html">Clients</a></li>
+                <li><a href="orders.html">Orders</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <section class="overview">
+            <h2>Overview</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <h3>Total Employees</h3>
+                    <p id="total-employees">0</p>
+                </div>
+                <div class="stat-item">
+                    <h3>Total Stock Items</h3>
+                    <p id="total-stock">0</p>
+                </div>
+                <div class="stat-item">
+                    <h3>Total Clients</h3>
+                    <p id="total-clients">0</p>
+                </div>
+                <div class="stat-item">
+                    <h3>Total Orders</h3>
+                    <p id="total-orders">0</p>
+                </div>
+            </div>
+        </section>
+        <section class="quick-access">
+            <h2>Quick Access</h2>
+            <div class="access-links">
+                <a href="employees.html" class="access-button">Manage Employees</a>
+                <a href="stock.html" class="access-button">Manage Stock</a>
+                <a href="clients.html" class="access-button">Manage Clients</a>
+                <a href="orders.html" class="access-button">Manage Orders</a>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <p>&copy; 2023 Neural Ink Gestion. All rights reserved.</p>
+    </footer>
+    <script src="../scripts/app.js"></script>
+</body>
+</html>

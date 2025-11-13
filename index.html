@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Neural Ink Gestion - Neuralink</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Audiowide&family=Rajdhani:wght@400;500;700&display=swap');
+
+        :root {
+            --color-primary: #ffffff;
+            --color-primary-dark: #e6e6e6;
+            --color-secondary: #00d9ff;
+            --bg-dark: #0a0e27;
+            --bg-darker: #050814;
+            --bg-card: #1a1f3a;
+            --bg-hover: #242d52;
+            --text-primary: #ffffff;
+            --text-secondary: #00d9ff;
+            --text-light: #e6e6e6;
+            --text-muted: #a3a3a3;
+            --font-title: 'Orbitron', 'Audiowide', sans-serif;
+            --font-subtitle: 'Audiowide', 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', 'Orbitron', sans-serif;
+            --neon-white-strong: 0 0 14px rgba(255,255,255,0.95), 0 0 36px rgba(255,255,255,0.35);
+            --neon-white-soft: 0 0 8px rgba(255,255,255,0.85), 0 0 18px rgba(255,255,255,0.2);
+            --border-color: rgba(255,255,255,0.12);
+            --border-glow: rgba(255,255,255,0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            background-color: #000;
+            background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.5"/></pattern></defs><rect width="1200" height="800" fill="%23000000"/><rect width="1200" height="800" fill="url(%23grid)"/></svg>');
+            color: var(--text-light);
+            font-family: var(--font-body);
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, rgba(10, 14, 39, 0.95) 0%, rgba(26, 31, 58, 0.95) 100%);
+            border-right: 3px solid var(--color-secondary);
+            box-shadow: 0 0 30px rgba(255,255,255,0.05), inset 0 0 20px rgba(255,255,255,0.02);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 0;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 2px solid var(--color-secondary);
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 15px rgba(255,255,255,0.08);
+        }
+
+        .sidebar-title {
+            font-family: var(--font-title);
+            font-size: 1.8rem;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-list {
+            list-style: none;
+            padding: 0 1rem;
+        }
+
+        .nav-list li {
+            margin-bottom: 1rem;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 1rem 1.5rem;
+            color: var(--text-light);
+            text-decoration: none;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            border-left: 3px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-radius: 0 8px 8px 0;
+            text-shadow: var(--neon-white-soft);
+        }
+
+        .nav-link:hover {
+            background-color: var(--bg-hover);
+            border-left-color: var(--color-secondary);
+            color: var(--text-secondary);
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.1);
+            text-shadow: var(--neon-white-strong);
+        }
+
+        .nav-link.active {
+            background-color: var(--bg-hover);
+            border-left-color: var(--color-primary);
+            color: var(--text-secondary);
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.1), 0 0 20px rgba(255,255,255,0.1);
+            text-shadow: var(--neon-white-strong);
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .section {
+            display: none;
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            background: linear-gradient(135deg, rgba(5, 8, 20, 0.95) 0%, rgba(10, 14, 39, 0.95) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        #home {
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+            gap: 2rem;
+            background: rgba(5, 8, 20, 0.6);
+            border-radius: 20px;
+            padding: 3rem;
+        }
+
+        .hero-title {
+            font-family: var(--font-title);
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+
+        .hero-title .highlight {
+            color: var(--text-secondary);
+            text-shadow: var(--neon-white-soft);
+        }
+
+        .hero-subtitle {
+            font-family: var(--font-subtitle);
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            text-shadow: var(--neon-white-soft);
+            letter-spacing: 1px;
+        }
+
+        .hero-badge {
+            padding: 1rem 2rem;
+            border: 2px solid var(--color-secondary);
+            border-radius: 8px;
+            background: rgba(0, 217, 255, 0.1);
+            box-shadow: 0 0 20px rgba(255,255,255,0.15);
+            animation: pulse 2s infinite;
+        }
+
+        .badge-text {
+            font-family: var(--font-title);
+            font-size: 1.2rem;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+            letter-spacing: 2px;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(255,255,255,0.15);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255,255,255,0.3), 0 0 60px rgba(255,255,255,0.15);
+            }
+        }
+
+        /* ===== SECTIONS HEADER ===== */
+        .section-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--color-secondary);
+            box-shadow: 0 4px 15px rgba(255,255,255,0.08);
+        }
+
+        .section-header h2 {
+            font-family: var(--font-title);
+            font-size: 2rem;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .company-name,
+        .text-blue,
+        .text-purple {
+            color: var(--text-secondary);
+            text-shadow: var(--neon-white-soft);
+        }
+
+        /* ===== CONTROLS ===== */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            background-color: rgba(26, 31, 58, 0.8);
+            border: 2px solid var(--color-secondary);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--text-primary);
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.1), 0 0 15px rgba(255,255,255,0.2);
+            background-color: var(--bg-hover);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: 2px solid;
+            border-radius: 8px;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            text-shadow: var(--neon-white-soft);
+        }
+
+        .btn-primary {
+            background-color: var(--color-secondary);
+            color: #000;
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn-primary:hover {
+            background-color: #00b3cc;
+            border-color: #00b3cc;
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.7), 0 0 40px rgba(0, 217, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background-color: var(--color-secondary);
+            color: #000;
+            border-color: var(--color-secondary);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn-secondary:hover {
+            background-color: #00b3cc;
+            border-color: #00b3cc;
+            box-shadow: 0 0 25px rgba(0, 217, 255, 0.7), 0 0 40px rgba(0, 217, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background-color: #ff4444;
+            color: white;
+            border-color: #ff4444;
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+        }
+
+        .btn-danger:hover {
+            background-color: #ff6666;
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.5), 0 0 20px rgba(255, 68, 68, 0.3);
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        /* ===== TABLE ===== */
+        .table-container {
+            overflow-x: auto;
+            border: 2px solid var(--color-secondary);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: rgba(26, 31, 58, 0.8);
+        }
+
+        .data-table thead {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+            border-bottom: 2px solid var(--color-secondary);
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            color: var(--text-primary);
+            font-family: var(--font-title);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            text-shadow: var(--neon-white-soft);
+        }
+
+        .data-table th:last-child {
+            border-right: none;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .data-table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: rgba(36, 45, 82, 0.5);
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* ===== MODAL ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(26, 31, 58, 0.95) 0%, rgba(10, 14, 39, 0.95) 100%);
+            border: 2px solid var(--color-secondary);
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.15), 0 0 60px rgba(0, 217, 255, 0.1);
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            border-bottom: 2px solid var(--color-secondary);
+            background: rgba(0, 217, 255, 0.05);
+        }
+
+        .modal-header h2 {
+            font-family: var(--font-title);
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+            letter-spacing: 1px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-strong);
+        }
+
+        /* ===== FORM ===== */
+        .employee-form {
+            padding: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-family: var(--font-body);
+            font-weight: 600;
+            color: var(--text-primary);
+            text-shadow: var(--neon-white-soft);
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background-color: rgba(5, 8, 20, 0.8);
+            border: 2px solid var(--color-secondary);
+            border-radius: 6px;
+            color: var(--text-light);
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.02);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--text-primary);
+            background-color: rgba(26, 31, 58, 0.9);
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.1), 0 0 15px rgba(255,255,255,0.15);
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: flex-end;
+        }
+
+        .form-actions button {
+            flex: 1;
+        }
+
+        /* ===== PRODUCTS ===== */
+        .product-cell {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .product-img {
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid var(--color-secondary);
+            box-shadow: 0 0 12px rgba(0, 217, 255, 0.3);
+            background: linear-gradient(135deg, #0b0f1a, #151a2b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-img img {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+            filter: drop-shadow(0 0 6px rgba(0, 217, 255, 0.25));
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .status-instock { 
+            background: #00d9ff; 
+            color: #000; 
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.5); 
+        }
+
+        .status-low { 
+            background: #ffd60a; 
+            color: #000; 
+            box-shadow: 0 0 10px rgba(255, 214, 10, 0.5); 
+        }
+
+        .status-out { 
+            background: #ff4444; 
+            color: #fff; 
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.5); 
+        }
+
+        .stock-actions button { 
+            margin-right: 0.4rem; 
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(26, 31, 58, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--color-secondary);
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00b3cc;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                width: 220px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 3px solid var(--color-secondary);
+            }
+            .main-content {
+                height: calc(100vh - 200px);
+            }
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            .hero-subtitle {
+                font-size: 1.2rem;
+            }
+            .section-header h2 {
+                font-size: 1.5rem;
+            }
+            .modal-content {
+                width: 95%;
+                max-height: 95vh;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-title {
+                font-size: 1.8rem;
+            }
+            .controls {
+                flex-direction: column;
+            }
+            .search-input {
+                min-width: 100%;
+            }
+            .btn {
+                width: 100%;
+            }
+            .form-actions {
+                flex-direction: column;
+            }
+            .form-actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-title">MENU</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li><a href="#" data-section="home" class="nav-link active">🏠 Accueil</a></li>
+                    <li><a href="#" data-section="employees" class="nav-link">🧑‍💼 Employés</a></li>
+                    <li><a href="#" data-section="stock" class="nav-link">📦 Stock</a></li>
+                    <li><a href="#" data-section="clients" class="nav-link">🤝 Clients</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Home Section -->
+            <section id="home" class="section active" style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 800%22><rect fill=%22%23000%22 width=%221200%22 height=%22800%22/><g fill=%22rgba(255,255,255,0.02)%22><path d=%22M0 400 Q300 300 600 400 T1200 400%22 stroke=%22rgba(255,255,255,0.05)%22 stroke-width=%222%22 fill=%22none%22/><path d=%22M0 300 Q300 200 600 300 T1200 300%22 stroke=%22rgba(255,255,255,0.03)%22 stroke-width=%222%22 fill=%22none%22/></g></svg>')">
+                <div class="hero">
+                    <h1 class="hero-title">NEURAL INK<br><span class="highlight">GESTION</span></h1>
+                    <p class="hero-subtitle">Gestion intelligente pour l'entreprise du futur</p>
+                    <div class="hero-badge">
+                        <span class="badge-text">🧠 NEURALINK MANAGEMENT</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Employees Section -->
+            <section id="employees" class="section">
+                <div class="section-header">
+                    <h2>👥 EMPLOYÉS <span class="company-name">NEURALINK</span></h2>
+                </div>
+                <div class="controls">
+                    <input type="text" class="search-input" id="search-employees" placeholder="🔍 Rechercher un employé...">
+                    <button class="btn btn-primary" id="btn-add-employee">+ AJOUTER EMPLOYÉ</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th>Poste</th>
+                                <th>Email</th>
+                                <th>Téléphone</th>
+                                <th>Adresse</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employees-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Stock Section -->
+            <section id="stock" class="section">
+                <div class="section-header">
+                    <h2><span class="text-blue">STOCK</span> <span class="text-purple">MANAGEMENT</span></h2>
+                </div>
+                <div class="controls">
+                    <input type="text" class="search-input" id="search-stock" placeholder="🔍 Rechercher un produit...">
+                    <button class="btn btn-primary" id="btn-add-stock">+ AJOUTER PRODUIT</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table stock-table" id="stock-table">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Produit</th>
+                                <th>Description</th>
+                                <th>Catégorie</th>
+                                <th>Prix (€)</th>
+                                <th>Quantité</th>
+                                <th>Seuil min.</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Clients Section -->
+            <section id="clients" class="section">
+                <div class="section-header">
+                    <h2>👥 CLIENTS & COMMANDES</h2>
+                </div>
+                <div class="controls">
+                    <input type="text" class="search-input" id="search-clients" placeholder="🔍 Rechercher...">
+                    <button class="btn btn-primary" id="btn-add-client">+ AJOUTER CLIENT</button>
+                    <button class="btn btn-secondary" id="btn-add-order">+ AJOUTER COMMANDE</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID Client</th>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th>ID Commande</th>
+                                <th>Article</th>
+                                <th>Quantité</th>
+                                <th>Total (€)</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Employé -->
+    <div id="modal-employee" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ AJOUTER / MODIFIER EMPLOYÉ</h2>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <form id="employee-form" class="employee-form">
+                <div class="form-group">
+                    <label for="emp-id">🆔 ID Employé</label>
+                    <input id="emp-id" name="id" placeholder="NL-2025-001" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="emp-nom">👤 Nom</label>
+                        <input id="emp-nom" name="nom" placeholder="Dupont" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="emp-prenom">👤 Prénom</label>
+                        <input id="emp-prenom" name="prenom" placeholder="Jean" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="emp-poste">💼 Poste</label>
+                        <select id="emp-poste" name="poste" required>
+                            <option value="">-- Sélectionner un poste --</option>
+                            <option value="Directeur">Directeur</option>
+                            <option value="Développeur">Développeur</option>
+                            <option value="Ingénieur">Ingénieur</option>
+                            <option value="Gestionnaire Stock">Gestionnaire Stock</option>
+                            <option value="Commercial">Commercial</option>
+                            <option value="Ressources Humaines">Ressources Humaines</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="emp-email">📧 Email</label>
+                        <input id="emp-email" name="email" type="email" placeholder="jean.dupont@neuralink.com" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="emp-phone">📱 Téléphone</label>
+                        <input id="emp-phone" name="phone" placeholder="+33 6 12 34 56 78" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="emp-address">🏠 Adresse</label>
+                        <input id="emp-address" name="address" placeholder="123 Rue de la Tech, 75000 Paris" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="modal-cancel">❌ ANNULER</button>
+                    <button type="submit" class="btn btn-primary">✅ ENREGISTRER</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Produit -->
+    <div id="modal-product" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ AJOUTER / MODIFIER PRODUIT</h2>
+                <button class="modal-close" id="modal-product-close">&times;</button>
+            </div>
+            <form id="product-form" class="employee-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-id">🔧 ID Produit</label>
+                        <input id="prod-id" name="id" placeholder="IMPL-0001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-name">📛 Nom</label>
+                        <input id="prod-name" name="name" placeholder="Implant Oculaire X-1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prod-desc">📝 Description</label>
+                    <textarea id="prod-desc" name="description" rows="3" placeholder="Brève description du produit (fonctionnalités, caractéristiques)..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-category">🏷️ Catégorie</label>
+                        <select id="prod-category" name="category" required>
+                            <option value="">-- Sélectionner une catégorie --</option>
+                            <option value="Implant Oculaire">Implant Oculaire</option>
+                            <option value="Neuro-Interface">Neuro-Interface</option>
+                            <option value="Prothèse">Prothèse</option>
+                            <option value="Module MEM">Module Mémoire</option>
+                            <option value="Accessoire">Accessoire</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-price">💰 Prix Unitaire (€)</label>
+                        <input id="prod-price" name="price" type="number" step="0.01" placeholder="1299.99" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-qty">📦 Quantité en Stock</label>
+                        <input id="prod-qty" name="quantity" type="number" min="0" value="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-min">⚠️ Seuil Minimum</label>
+                        <input id="prod-min" name="minQuantity" type="number" min="0" value="5" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prod-incoming">📥 Livraison Entrante (qté)</label>
+                        <input id="prod-incoming" name="incomingQty" type="number" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-incoming-date">📅 Date Livraison Attendue</label>
+                        <input id="prod-incoming-date" name="incomingDate" type="date">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prod-img">🖼️ URL Image (optionnel)</label>
+                    <input id="prod-img" name="image" placeholder="images/products/implant1.png ou URL complète">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="modal-product-cancel">❌ ANNULER</button>
+                    <button type="submit" class="btn btn-primary">✅ ENREGISTRER</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Client -->
+    <div id="modal-client" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ AJOUTER / MODIFIER CLIENT</h2>
+                <button class="modal-close" id="modal-client-close">&times;</button>
+            </div>
+            <form id="client-form" class="employee-form">
+                <div class="form-group">
+                    <label for="client-id">🆔 ID Client</label>
+                    <input id="client-id" name="clientId" placeholder="C-2001" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="client-nom">👤 Nom</label>
+                        <input id="client-nom" name="nom" placeholder="Dupont" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client-prenom">👤 Prénom</label>
+                        <input id="client-prenom" name="prenom" placeholder="Jean" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="client-email">📧 Email</label>
+                        <input id="client-email" name="email" type="email" placeholder="jean@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="client-phone">📱 Téléphone</label>
+                        <input id="client-phone" name="phone" placeholder="+33 6 12 34 56 78">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="client-address">🏠 Adresse Complète</label>
+                    <input id="client-address" name="address" placeholder="10 Rue de la Tech, 75000 Paris">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="modal-client-cancel">❌ ANNULER</button>
+                    <button type="submit" class="btn btn-primary">✅ ENREGISTRER</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Commande -->
+    <div id="modal-order" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ AJOUTER / MODIFIER COMMANDE</h2>
+                <button class="modal-close" id="modal-order-close">&times;</button>
+            </div>
+            <form id="order-form" class="employee-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="order-id">🆔 ID Commande</label>
+                        <input id="order-id" name="orderId" placeholder="ORD-2025-001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="order-client">👥 Client</label>
+                        <select id="order-client" name="clientId" required></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="order-article">📦 Article / Produit</label>
+                    <input id="order-article" name="article" placeholder="Implant Oculaire X-1" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="order-qty">📊 Quantité</label>
+                        <input id="order-qty" name="qty" type="number" min="1" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="order-unitprice">💵 Prix Unitaire (€)</label>
+                        <input id="order-unitprice" name="unitPrice" type="number" step="0.01" value="0.00" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="order-total">💰 Total (€)</label>
+                        <input id="order-total" name="total" type="number" step="0.01" value="0.00" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="order-date">📅 Date de Commande</label>
+                        <input id="order-date" name="date" type="date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="order-status">⚡ Statut</label>
+                    <select id="order-status" name="status" required>
+                        <option value="En attente">⏳ En attente</option>
+                        <option value="En cours">🚀 En cours</option>
+                        <option value="Livrée">✅ Livrée</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="modal-order-cancel">❌ ANNULER</button>
+                    <button type="submit" class="btn btn-primary">✅ ENREGISTRER</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ===== AUDIO FUTURISTE BIONIQUE =====
+        function playFutureSound(type = 'click') {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                const filter = audioContext.createBiquadFilter();
+
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                if (type === 'click') {
+                    // Son bionique futuriste court
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                } else if (type === 'success') {
+                    // Son de succès futuriste
+                    oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.05);
+                    oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.15);
+                    gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                } else if (type === 'open') {
+                    // Son d'ouverture modal
+                    oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(600, audioContext.currentTime + 0.15);
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.15);
+                }
+            } catch (e) {
+                console.log('Audio non disponible');
+            }
+        }
+
+        // ===== DONNÉES =====
+        let employees = [
+            { id: 'NL-2025-001', nom: 'Dupont', prenom: 'Jean', poste: 'Directeur', email: 'jean.dupont@neuralink.com', phone: '+33 6 12 34 56 78', address: '123 Rue de la Tech, 75000 Paris' },
+            { id: 'NL-2025-002', nom: 'Martin', prenom: 'Marie', poste: 'Développeur', email: 'marie.martin@neuralink.com', phone: '+33 6 23 45 67 89', address: '456 Avenue Innovation, 75001 Paris' },
+            { id: 'NL-2025-003', nom: 'Bernard', prenom: 'Pierre', poste: 'Ingénieur', email: 'pierre.bernard@neuralink.com', phone: '+33 6 34 56 78 90', address: '789 Boulevard Futur, 75002 Paris' },
+            { id: 'NL-2025-004', nom: 'Moreau', prenom: 'Sophie', poste: 'Gestionnaire Stock', email: 'sophie.moreau@neuralink.com', phone: '+33 6 45 67 89 01', address: '101 Rue Logistique, 75003 Paris' },
+            { id: 'NL-2025-005', nom: 'Laurent', prenom: 'Thomas', poste: 'Commercial', email: 'thomas.laurent@neuralink.com', phone: '+33 6 56 78 90 12', address: '202 Avenue Ventes, 75004 Paris' },
+            { id: 'NL-2025-006', nom: 'Petit', prenom: 'Lisa', poste: 'Ressources Humaines', email: 'lisa.petit@neuralink.com', phone: '+33 6 67 89 01 23', address: '303 Rue Talents, 75005 Paris' }
+        ];
+
+        let stock = [
+            { id: 'IMPL-0001', name: 'Implant Oculaire X-1', description: 'Vision augmentée, filtre spectre complet, zoom optique 20x, filtres UV/IR', category: 'Implant Oculaire', price: 1299.99, quantity: 8, minQuantity: 5, incomingQty: 0, incomingDate: null, image: '' },
+            { id: 'IMPL-0002', name: 'Neuro-Interface NerveLink V', description: 'Connexion synaptique directe, latence <2ms, bande passante 1Gbps', category: 'Neuro-Interface', price: 2499.00, quantity: 2, minQuantity: 4, incomingQty: 10, incomingDate: '2025-11-20', image: '' },
+            { id: 'IMPL-0003', name: 'Prothèse Membra X-Arm', description: 'Force augmentée x3, moteurs servo haute précision, retour haptique', category: 'Prothèse', price: 4999.00, quantity: 0, minQuantity: 2, incomingQty: 5, incomingDate: '2025-12-02', image: '' },
+            { id: 'IMPL-0004', name: 'Module Mémoire 128TB', description: 'Stockage neuronal rapide NV-Neuro, vitesse 10TB/s', category: 'Module MEM', price: 1599.99, quantity: 30, minQuantity: 10, incomingQty: 0, incomingDate: null, image: '' },
+            { id: 'IMPL-0005', name: 'Capteur Cortical Mini', description: 'Capteur implantable minimal-invasive, détection neuronale avancée', category: 'Accessoire', price: 399.00, quantity: 4, minQuantity: 6, incomingQty: 20, incomingDate: '2025-11-25', image: '' },
+            { id: 'IMPL-0006', name: 'Implant Audition 3D', description: 'Rendu audio 3D spatial, réduction bruit adaptative IA', category: 'Implant Oculaire', price: 999.00, quantity: 12, minQuantity: 5, incomingQty: 0, incomingDate: null, image: '' }
+        ];
+
+        let clients = [
+            { clientId: 'C-2001', nom: 'Durand', prenom: 'Lucas', email: 'lucas.durand@neuralink.com', phone: '+33 6 01 02 03 04', address: '12 Rue des Lumières, 75001 Paris', orders: [{ orderId: 'ORD-1001', article: 'Implant Oculaire X-1', qty: 1, unitPrice: 1299.99, total: 1299.99, date: '2025-10-10', status: 'Livrée' }]},
+            { clientId: 'C-2002', nom: 'Lemoine', prenom: 'Chloé', email: 'chloe.lemoine@neuralink.com', phone: '+33 6 05 06 07 08', address: '4 Avenue Nova, 69002 Lyon', orders: [{ orderId: 'ORD-1002', article: 'Neuro-Interface NerveLink V', qty: 1, unitPrice: 2499.00, total: 2499.00, date: '2025-11-05', status: 'En cours' }]},
+            { clientId: 'C-2003', nom: 'Morel', prenom: 'Antoine', email: 'antoine.morel@neuralink.com', phone: '+33 6 09 08 07 06', address: '58 Bd Futuriste, 13001 Marseille', orders: [] },
+            { clientId: 'C-2004', nom: 'Nguyen', prenom: 'Linh', email: 'linh.nguyen@neuralink.com', phone: '+33 6 12 12 12 12', address: '3 Impasse Tech, 31000 Toulouse', orders: [{ orderId: 'ORD-1003', article: 'Module Mémoire 128TB', qty: 2, unitPrice: 1599.99, total: 3199.98, date: '2025-09-20', status: 'Livrée' }]},
+            { clientId: 'C-2005', nom: 'Petit', prenom: 'Emma', email: 'emma.petit@neuralink.com', phone: '+33 6 21 21 21 21', address: '7 Rue Synapse, 67000 Strasbourg', orders: [] },
+            { clientId: 'C-2006', nom: 'Gauthier', prenom: 'Théo', email: 'theo.gauthier@neuralink.com', phone: '+33 6 31 31 31 31', address: '22 Quai Digital, 44000 Nantes', orders: [{ orderId: 'ORD-1004', article: 'Prothèse Membra X-Arm', qty: 1, unitPrice: 4999.00, total: 4999.00, date: '2025-11-02', status: 'En attente' }]},
+            { clientId: 'C-2007', nom: 'Roux', prenom: 'Julie', email: 'julie.roux@neuralink.com', phone: '+33 6 41 41 41 41', address: '90 Allée Nano, 59000 Lille', orders: [] },
+            { clientId: 'C-2008', nom: 'Fernandez', prenom: 'Sam', email: 'sam.fernandez@neuralink.com', phone: '+33 6 51 51 51 51', address: '15 Place AI, 34000 Montpellier', orders: [{ orderId: 'ORD-1005', article: 'Capteur Cortical Mini', qty: 4, unitPrice: 399.00, total: 1596.00, date: '2025-11-12', status: 'En cours' }]},
+            { clientId: 'C-2009', nom: 'Marchand', prenom: 'Nora', email: 'nora.marchand@neuralink.com', phone: '+33 6 61 61 61 61', address: '1 Rue du Pixel, 21000 Dijon', orders: [] },
+            { clientId: 'C-2010', nom: 'Blanc', prenom: 'Victor', email: 'victor.blanc@neuralink.com', phone: '+33 6 71 71 71 71', address: '34 Rue Quantique, 44000 Nantes', orders: [{ orderId: 'ORD-1006', article: 'Implant Audition 3D', qty: 2, unitPrice: 999.00, total: 1998.00, date: '2025-10-30', status: 'Livrée' }]},
+            { clientId: 'C-2011', nom: 'Faure', prenom: 'Inès', email: 'ines.faure@neuralink.com', phone: '+33 6 81 81 81 81', address: '66 Rue Neural, 06000 Nice', orders: [] },
+            { clientId: 'C-2012', nom: 'Pires', prenom: 'Marco', email: 'marco.pires@neuralink.com', phone: '+33 6 91 91 91 91', address: '200 Boulevard Techno, 69003 Lyon', orders: [{ orderId: 'ORD-1007', article: 'Neuro-Interface NerveLink V', qty: 3, unitPrice: 2499.00, total: 7497.00, date: '2025-11-15', status: 'En attente' }]},
+            { clientId: 'C-2013', nom: 'Leclerc', prenom: 'Sophie', email: 'sophie.leclerc@neuralink.com', phone: '+33 6 15 15 15 15', address: '8 Rue Cortex, 75010 Paris', orders: [] },
+            { clientId: 'C-2014', nom: 'Besson', prenom: 'Lucas', email: 'lucas.besson@neuralink.com', phone: '+33 6 16 16 16 16', address: '77 Avenue Robot, 31000 Toulouse', orders: [] }
+        ];
+
+        let currentEditId = null;
+        let currentProductId = null;
+        let currentClientId = null;
+        let currentOrderId = null;
+
+        // ===== UTILITAIRES =====
+        function svgPlaceholder(text) {
+            const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><defs><linearGradient id='grad'><stop offset='0%' style='stop-color:rgba(0,217,255,0.2)'/><stop offset='100%' style='stop-color:rgba(255,255,255,0.1)'/></linearGradient></defs><rect width='100%' height='100%' fill='%230b1220'/><rect width='100%' height='100%' fill='url(%23grad)'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Orbitron, Arial' font-size='11' fill='%2300d9ff' font-weight='bold'>${text}</text></svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        function computeStatus(item) {
+            if (item.quantity <= 0) {
+                return { text: item.incomingQty > 0 ? `Rupture (${item.incomingQty}×)` : 'Rupture', cls: 'status-out' };
+            }
+            if (item.quantity <= item.minQuantity) {
+                return { text: 'Faible', cls: 'status-low' };
+            }
+            return { text: 'En stock', cls: 'status-instock' };
+        }
+
+        // ===== NAVIGATION =====
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                playFutureSound('click');
+                const section = link.getAttribute('data-section');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById(section).classList.add('active');
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                link.classList.add('active');
+                
+                if (section === 'employees') loadEmployees();
+                if (section === 'stock') loadStock();
+                if (section === 'clients') { loadClientsTable(); populateClientSelect(); }
+            });
+        });
+
+        // ===== EMPLOYÉS =====
+        function loadEmployees() {
+            const tbody = document.getElementById('employees-table-body');
+            tbody.innerHTML = '';
+            employees.forEach(emp => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${emp.id}</td>
+                    <td><strong>${emp.nom}</strong></td>
+                    <td>${emp.prenom}</td>
+                    <td>${emp.poste}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.phone}</td>
+                    <td>${emp.address}</td>
+                    <td>
+                        <button class="btn btn-secondary btn-small" onclick="editEmployee('${emp.id}')">✏️ Modifier</button>
+                        <button class="btn btn-danger btn-small" onclick="deleteEmployee('${emp.id}')">🗑️ Supprimer</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function editEmployee(id) {
+            playFutureSound('click');
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            currentEditId = id;
+            document.getElementById('emp-id').value = emp.id;
+            document.getElementById('emp-nom').value = emp.nom;
+            document.getElementById('emp-prenom').value = emp.prenom;
+            document.getElementById('emp-poste').value = emp.poste;
+            document.getElementById('emp-email').value = emp.email;
+            document.getElementById('emp-phone').value = emp.phone;
+            document.getElementById('emp-address').value = emp.address;
+            document.getElementById('modal-employee').classList.add('active');
+        }
+
+        function deleteEmployee(id) {
+            playFutureSound('click');
+            if (confirm('Confirmer?')) {
+                employees = employees.filter(e => e.id !== id);
+                loadEmployees();
+                playFutureSound('success');
+            }
+        }
+
+        // ===== STOCK =====
+        function loadStock() {
+            const tbody = document.getElementById('stock-table-body');
+            tbody.innerHTML = '';
+            stock.forEach(item => {
+                const status = computeStatus(item);
+                const imgSrc = item.image?.trim() ? item.image : svgPlaceholder(item.id);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><div class="product-cell"><div class="product-img"><img src="${imgSrc}" alt="${item.name}" onerror="this.src='${svgPlaceholder('IMG')}'"></div></div></td>
+                    <td><strong>${item.name}</strong><div style="font-size:0.85rem;color:rgba(255,255,255,0.65)">${item.id}</div></td>
+                    <td style="max-width:28ch;white-space:normal;color:var(--text-muted)">${item.description || ''}</td>
+                    <td>${item.category}</td>
+                    <td>${parseFloat(item.price).toFixed(2)}€</td>
+                    <td>${item.quantity}${item.incomingQty > 0 ? ` <small style="color:var(--text-secondary)">(+${item.incomingQty})</small>` : ''}</td>
+                    <td>${item.minQuantity}</td>
+                    <td><span class="status-badge ${status.cls}">${status.text}</span></td>
+                    <td class="stock-actions">
+                        <button class="btn btn-secondary btn-small" onclick="editProduct('${item.id}')">✏️</button>
+                        <button class="btn btn-danger btn-small" onclick="deleteProduct('${item.id}')">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function editProduct(id) {
+            playFutureSound('click');
+            const p = stock.find(s => s.id === id);
+            if (!p) return;
+            currentProductId = id;
+            document.getElementById('prod-id').value = p.id;
+            document.getElementById('prod-name').value = p.name;
+            document.getElementById('prod-desc').value = p.description || '';
+            document.getElementById('prod-category').value = p.category || '';
+            document.getElementById('prod-price').value = p.price;
+            document.getElementById('prod-qty').value = p.quantity;
+            document.getElementById('prod-min').value = p.minQuantity;
+            document.getElementById('prod-incoming').value = p.incomingQty || 0;
+            document.getElementById('prod-incoming-date').value = p.incomingDate || '';
+            document.getElementById('prod-img').value = p.image || '';
+            document.getElementById('modal-product').classList.add('active');
+        }
+
+        function deleteProduct(id) {
+            playFutureSound('click');
+            if (confirm('Confirmer?')) {
+                stock = stock.filter(s => s.id !== id);
+                loadStock();
+                playFutureSound('success');
+            }
+        }
+
+        // ===== CLIENTS =====
+        function loadClientsTable() {
+            const tbody = document.getElementById('clients-table-body');
+            tbody.innerHTML = '';
+            clients.forEach(client => {
+                if (client.orders && client.orders.length > 0) {
+                    client.orders.forEach(o => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${client.clientId}</td>
+                            <td>${client.nom}</td>
+                            <td>${client.prenom}</td>
+                            <td>${o.orderId}</td>
+                            <td>${o.article}</td>
+                            <td>${o.qty}</td>
+                            <td>${parseFloat(o.total).toFixed(2)}€</td>
+                            <td>
+                                <button class="btn btn-secondary btn-small" onclick="editOrder('${o.orderId}','${client.clientId}')">✏️</button>
+                                <button class="btn btn-danger btn-small" onclick="deleteOrder('${o.orderId}','${client.clientId}')">🗑️</button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${client.clientId}</td>
+                        <td>${client.nom}</td>
+                        <td>${client.prenom}</td>
+                        <td colspan="5" style="text-align:center;color:var(--text-muted)">Aucune commande</td>
+                        <td>
+                            <button class="btn btn-secondary btn-small" onclick="editClient('${client.clientId}')">✏️</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteClient('${client.clientId}')">🗑️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                }
+            });
+        }
+
+        function editClient(clientId) {
+            playFutureSound('click');
+            const client = clients.find(c => c.clientId === clientId);
+            if (!client) return;
+            currentClientId = clientId;
+            document.getElementById('client-id').value = client.clientId;
+            document.getElementById('client-nom').value = client.nom;
+            document.getElementById('client-prenom').value = client.prenom;
+            document.getElementById('client-email').value = client.email;
+            document.getElementById('client-phone').value = client.phone;
+            document.getElementById('client-address').value = client.address;
+            document.getElementById('modal-client').classList.add('active');
+        }
+
+        function deleteClient(clientId) {
+            playFutureSound('click');
+            if (confirm('Confirmer?')) {
+                clients = clients.filter(c => c.clientId !== clientId);
+                loadClientsTable();
+                playFutureSound('success');
+            }
+        }
+
+        // ===== COMMANDES =====
+        function loadOrdersTable() {
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = '';
+            clients.forEach(client => {
+                if (client.orders && client.orders.length > 0) {
+                    client.orders.forEach(order => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${order.orderId}</td>
+                            <td>${client.nom} ${client.prenom}</td>
+                            <td>${order.date ? new Date(order.date).toLocaleDateString('fr-FR') : ''}</td>
+                            <td>${order.status}</td>
+                            <td>${parseFloat(order.total).toFixed(2)}€</td>
+                            <td>
+                                <button class="btn btn-secondary btn-small" onclick="editOrder('${order.orderId}', '${client.clientId}')">✏️</button>
+                                <button class="btn btn-danger btn-small" onclick="deleteOrder('${order.orderId}', '${client.clientId}')">🗑️</button>
+                            </td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                }
+            });
+        }
+
+        function editOrder(orderId, clientId) {
+            playFutureSound('click');
+            const client = clients.find(c => c.clientId === clientId);
+            const order = client?.orders.find(o => o.orderId === orderId);
+            if (!order) return;
+            currentOrderId = orderId;
+            document.getElementById('order-id').value = order.orderId;
+            document.getElementById('order-client').value = clientId;
+            document.getElementById('order-article').value = order.article;
+            document.getElementById('order-qty').value = order.qty;
+            document.getElementById('order-unitprice').value = order.unitPrice;
+            document.getElementById('order-total').value = order.total;
+            document.getElementById('order-date').value = order.date.split('T')[0];
+            document.getElementById('order-status').value = order.status;
+            document.getElementById('modal-order').classList.add('active');
+        }
+
+        function deleteOrder(orderId, clientId) {
+            playFutureSound('click');
+            const client = clients.find(c => c.clientId === clientId);
+            if (client) {
+                client.orders = client.orders.filter(o => o.orderId !== orderId);
+                loadOrdersTable();
+            }
+        }
+
+        // ===== POPULATE CLIENT SELECT =====
+        function populateClientSelect() {
+            const select = document.getElementById('order-client');
+            select.innerHTML = '';
+            clients.forEach(client => {
+                const option = document.createElement('option');
+                option.value = client.clientId;
+                option.textContent = `${client.nom} ${client.prenom} (${client.clientId})`;
+                select.appendChild(option);
+            });
+        }
+
+        // ===== INITIALISATION =====
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('home').classList.add('active');
+            loadEmployees();
+            loadStock();
+            populateClientSelect();
+        });
+
+        document.getElementById('search-employees').addEventListener('input', (e) => {
+            const search = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#employees-table-body tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        });
+
+        document.getElementById('search-stock').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('#stock-table-body tr').forEach(tr => {
+                const text = tr.textContent.toLowerCase();
+                tr.style.display = text.includes(q) ? '' : 'none';
+            });
+        });
+
+        document.getElementById('search-clients').addEventListener('input', (e) => {
+            const search = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#clients-table-body tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        });
+
+        // ===== FORM SUBMISSIONS =====
+        const employeeForm = document.getElementById('employee-form');
+        const productForm = document.getElementById('product-form');
+        const clientForm = document.getElementById('client-form');
+        const orderForm = document.getElementById('order-form');
+
+        employeeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(employeeForm);
+            const emp = {
+                id: fd.get('id').trim(),
+                nom: fd.get('nom').trim(),
+                prenom: fd.get('prenom').trim(),
+                poste: fd.get('poste'),
+                email: fd.get('email').trim(),
+                phone: fd.get('phone').trim(),
+                address: fd.get('address').trim()
+            };
+
+            if (currentEditId) {
+                const idx = employees.findIndex(e => e.id === currentEditId);
+                if (idx !== -1) employees[idx] = emp;
+            } else {
+                employees.push(emp);
+            }
+
+            document.getElementById('modal-employee').classList.remove('active');
+            loadEmployees();
+        });
+
+        productForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(productForm);
+            const prod = {
+                id: fd.get('id').trim(),
+                name: fd.get('name').trim(),
+                description: fd.get('description')?.trim() || '',
+                category: fd.get('category'),
+                price: parseFloat(fd.get('price')) || 0,
+                quantity: parseInt(fd.get('quantity')) || 0,
+                minQuantity: parseInt(fd.get('minQuantity')) || 0,
+                incomingQty: parseInt(fd.get('incomingQty')) || 0,
+                incomingDate: fd.get('incomingDate') || null,
+                image: fd.get('image')?.trim() || ''
+            };
+
+            if (!prod.id || !prod.name) {
+                alert('ID et Nom sont requis.');
+                return;
+            }
+
+            if (currentProductId) {
+                const idx = stock.findIndex(s => s.id === currentProductId);
+                if (idx !== -1) stock[idx] = prod;
+            } else {
+                if (stock.some(s => s.id === prod.id)) {
+                    if (!confirm('Un produit avec ce ID existe déjà. Écraser ?')) return;
+                    stock = stock.map(s => s.id === prod.id ? prod : s);
+                } else {
+                    stock.push(prod);
+                }
+            }
+
+            document.getElementById('modal-product').classList.remove('active');
+            loadStock();
+        });
+
+        clientForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(clientForm);
+            const client = {
+                clientId: fd.get('clientId').trim(),
+                nom: fd.get('nom').trim(),
+                prenom: fd.get('prenom').trim(),
+                email: fd.get('email').trim(),
+                phone: fd.get('phone').trim(),
+                address: fd.get('address').trim()
+            };
+
+            if (currentClientId) {
+                const idx = clients.findIndex(c => c.clientId === currentClientId);
+                if (idx !== -1) clients[idx] = client;
+            } else {
+                clients.push(client);
+            }
+
+            document.getElementById('modal-client').classList.remove('active');
+            loadClientsTable();
+        });
+
+        orderForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(orderForm);
+            const order = {
+                orderId: fd.get('orderId').trim(),
+                clientId: fd.get('clientId'),
+                article: fd.get('article').trim(),
+                qty: parseInt(fd.get('qty')) || 1,
+                unitPrice: parseFloat(fd.get('unitPrice')) || 0,
+                total: parseFloat(fd.get('total')) || 0,
+                date: fd.get('date') || null,
+                status: fd.get('status')
+            };
+
+            if (currentOrderId) {
+                const client = clients.find(c => c.clientId === order.clientId);
+                if (client) {
+                    const idx = client.orders.findIndex(o => o.orderId === currentOrderId);
+                    if (idx !== -1) client.orders[idx] = order;
+                }
+            } else {
+                const client = clients.find(c => c.clientId === order.clientId);
+                if (client) {
+                    client.orders.push(order);
+                }
+            }
+
+            document.getElementById('modal-order').classList.remove('active');
+            loadOrdersTable();
+        });
+    </script>
+</body>
+</html>

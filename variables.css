@@ -1,0 +1,41 @@
+:root {
+    /* Couleurs principales */
+    --color-black: #0a0e27;
+    --color-white: #ffffff;
+    --color-gray-dark: #1a1f3a;
+    --color-gray-light: #2d3561;
+    --color-gray-medium: #404a7a;
+    
+    /* Couleurs néon */
+    --color-blue-neon: #00d9ff;
+    --color-purple-neon: #c71585;
+    --color-violet: #6a0dad;
+    --color-green: #00ff64;
+    --color-orange: #ffa500;
+    --color-red: #ff6464;
+    
+    /* Dégradés */
+    --gradient-primary: linear-gradient(135deg, #00d9ff, #c71585);
+    --gradient-secondary: linear-gradient(135deg, #0a0e27, #1a1f3a);
+    
+    /* Typographie */
+    --font-family-main: 'Courier Prime', monospace;
+    --font-size-h1: 4rem;
+    --font-size-h2: 2.5rem;
+    --font-size-base: 1rem;
+    
+    /* Espacements */
+    --spacing-xs: 0.5rem;
+    --spacing-sm: 1rem;
+    --spacing-md: 1.5rem;
+    --spacing-lg: 2rem;
+    --spacing-xl: 3rem;
+    
+    /* Ombres */
+    --shadow-sm: 0 2px 8px rgba(0, 217, 255, 0.1);
+    --shadow-md: 0 4px 16px rgba(0, 217, 255, 0.2);
+    --shadow-lg: 0 8px 32px rgba(0, 217, 255, 0.3);
+    
+    /* Transitions */
+    --transition-default: all 0.3s ease;
+}
